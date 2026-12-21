@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>每日優惠｜台灣飲料、餐廳、超商優惠</title>
+<meta name="description" content="每天早上更新的台灣優惠：飲料店、餐廳、超商、網購、信用卡支付、量販百貨、生活旅遊，含新竹縣市在地優惠。">
+<meta name="theme-color" content="#e63946">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="每日優惠">
+<style>
+:root{--red:#e63946;--ink:#1d3557;--bg:#fff8ec;--card:#fff;--muted:#6b7280;--line:#f0e2c8}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:#222}
+header{background:linear-gradient(135deg,#e63946,#f4842c);color:#fff;padding:20px 16px 14px;position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:28px} .sub{opacity:.95;margin-top:4px;font-size:14px}
+.stats{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.stat{background:rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;font-size:14px}.stat b{font-size:20px}
+main{max-width:760px;margin:0 auto;padding:14px 12px 40px}
+.controls{position:sticky;top:118px;background:var(--bg);padding:8px 0;z-index:4}
+input[type=search]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:999px;font-size:16px;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .n{opacity:.75;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.top{display:flex;gap:10px;align-items:flex-start}.merchant{font-weight:700;font-size:18px;flex:1}
+.badge{background:var(--red);color:#fff;font-weight:800;border-radius:10px;padding:6px 10px;font-size:17px;white-space:nowrap}
+.title{margin:8px 0 4px;font-size:16px;line-height:1.5}.desc{color:var(--muted);font-size:14px;line-height:1.5}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.tag{background:#fff3d6;border-radius:999px;padding:3px 9px}.soon{background:#ffe1e4;color:#b3001b;font-weight:700}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button.act,a.act{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;color:var(--ink);text-decoration:none}
+button.fav[aria-pressed=true]{background:#ffe1e4;border-color:#ffb3bc}
+.code{font-family:ui-monospace,monospace;background:#eef6ff}
+h2{margin:26px 0 4px;font-size:20px}.empty{color:var(--muted);text-align:center;padding:36px 0}
+#install{display:none;background:#fff;border:1px dashed #f4842c;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6}
+footer{color:var(--muted);font-size:13px;line-height:1.7;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+<h1>🛍️ 每日優惠</h1>
+<div class="sub" id="dateline">載入中…</div>
+<div class="stats">
+<div class="stat">今日優惠 <b id="stat-total">–</b> 個</div>
+<div class="stat">快截止 <b id="stat-soon">–</b> 個</div>
+<div class="stat">新竹在地 <b id="stat-hsinchu">–</b> 個</div>
+</div>
+</header>
+<main>
+<div id="install"></div>
+<div class="controls">
+<input type="search" id="q" placeholder="搜尋商家，例如：蝦皮、星巴克、巨城" aria-label="搜尋商家">
+<div class="chips" id="regions" role="group" aria-label="區域"></div>
+<div class="chips" id="cats" role="group" aria-label="分類"></div>
+</div>
+<section id="list" aria-live="polite"></section>
+<h2 id="upcoming-h" hidden>即將開始</h2>
+<section id="upcoming"></section>
+<footer>
+<p>資料每天早上 8:30 由 Muse 收集同步更新；優惠內容、期限與適用條件以各來源連結公告為準，使用前請再確認。</p>
+<p>把這個頁面加入手機主畫面，就能像 App 一樣打開：iPhone 用 Safari 分享 →「加入主畫面」；Android 用 Chrome 選單 →「安裝應用程式／加入主畫面」。</p>
+</footer>
+</main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const REGIONS=[["all","全台灣"],["hsinchu","新竹縣市"],["north","北部"],["central","中部"],["south","南部"],["east","東部"],["islands","離島"]];
+const CATS=[["all","全部"],["drinks","🥤 飲料店"],["restaurant","🍔 餐廳"],["convenience","🏪 超商"],["ecommerce","🛒 網購"],["credit","💳 信用卡支付"],["retail","🏬 量販百貨"],["travel","✈️ 生活旅遊"],["fav","❤️ 我的收藏"]];
+const CAT_ORDER={drinks:0,restaurant:1,convenience:2,ecommerce:3,credit:4,retail:5,travel:6};
+let deals=[],generatedAt=null;
+let region=localStorage.getItem("dd-region")||"all";
+let cat="all",query="";
+let favs=new Set(JSON.parse(localStorage.getItem("dd-favs")||"[]"));
+const $=id=>document.getElementById(id);
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function addDays(s,n){const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function stateOf(d,t){if(d.startDate&&d.startDate>t)return"upcoming";if(d.endDate&&d.endDate<t)return"expired";return"active";}
+function isSoon(d,t){return d.endDate&&(d.endDate===t||d.endDate===addDays(t,1));}
+function inRegion(d,r){
+  if(r==="all")return true;
+  if(d.region==="all")return true;
+  if(r==="north"&&(d.region==="north"||d.region==="hsinchu"))return true;
+  return d.region===r;
+}
+function isLocal(d,r){if(r==="all")return false;if(r==="north")return d.region==="north"||d.region==="hsinchu";return d.region===r;}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function fmtDate(s){if(!s)return"截止日未明";const p=s.split("-");return Number(p[1])+"/"+Number(p[2])+" 截止";}
+function card(d,t){
+  const c=el("article","card");
+  const top=el("div","top");
+  top.append(el("div","merchant",d.merchant||""));
+  if(d.discountLabel)top.append(el("div","badge",d.discountLabel));
+  c.append(top);
+  c.append(el("div","title",d.title||""));
+  if(d.description)c.append(el("div","desc",d.description));
+  const meta=el("div","meta");
+  meta.append(el("span","tag",d.categoryLabel||""));
+  meta.append(el("span","tag",d.regionLabel||"全台通用"));
+  const st=stateOf(d,t);
+  if(st==="upcoming"&&d.startDate){const p=d.startDate.split("-");meta.append(el("span","tag soon",Number(p[1])+"/"+Number(p[2])+" 開始"));}
+  else meta.append(el("span","tag"+(isSoon(d,t)?" soon":""),(isSoon(d,t)?"⏰ ":"")+fmtDate(d.endDate)));
+  c.append(meta);
+  const actions=el("div","actions");
+  const fav=el("button","act fav",favs.has(d.id)?"❤️ 已收藏":"🤍 收藏");
+  fav.setAttribute("aria-pressed",favs.has(d.id)?"true":"false");
+  fav.onclick=()=>{favs.has(d.id)?favs.delete(d.id):favs.add(d.id);localStorage.setItem("dd-favs",JSON.stringify([...favs]));render();};
+  actions.append(fav);
+  if(d.promoCode){
+    const b=el("button","act code","複製優惠碼："+d.promoCode);
+    b.onclick=async()=>{try{await navigator.clipboard.writeText(d.promoCode);toast("已複製優惠碼 "+d.promoCode);}catch(e){toast("複製失敗，請長按優惠碼手動複製");}};
+    actions.append(b);
+  }
+  if(d.sourceUrl&&/^https?:\/\//.test(d.sourceUrl)){
+    const a=el("a","act","來源連結");a.href=d.sourceUrl;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);
+  }
+  c.append(actions);
+  return c;
+}
+function sortDeals(list,t){
+  return list.slice().sort((a,b)=>{
+    const sa=isSoon(a,t)?0:1,sb=isSoon(b,t)?0:1;if(sa!==sb)return sa-sb;
+    const la=isLocal(a,region)?0:1,lb=isLocal(b,region)?0:1;if(la!==lb)return la-lb;
+    const ca=CAT_ORDER[a.category]??9,cb=CAT_ORDER[b.category]??9;if(ca!==cb)return ca-cb;
+    return String(a.endDate||"9999").localeCompare(String(b.endDate||"9999"));
+  });
+}
+function chips(container,items,current,onPick,counts){
+  container.textContent="";
+  for(const [key,label] of items){
+    const b=el("button","chip");b.setAttribute("aria-pressed",key===current?"true":"false");
+    b.append(document.createTextNode(label));
+    if(counts&&counts[key]!=null){const n=el("span","n"," "+counts[key]);b.append(n);}
+    b.onclick=()=>onPick(key);
+    container.append(b);
+  }
+}
+function render(){
+  const t=todayStr();
+  const active=deals.filter(d=>stateOf(d,t)==="active");
+  const upcoming=deals.filter(d=>stateOf(d,t)==="upcoming");
+  $("stat-total").textContent=active.length;
+  $("stat-soon").textContent=active.filter(d=>isSoon(d,t)).length;
+  $("stat-hsinchu").textContent=active.filter(d=>d.region==="hsinchu").length;
+  const dstr=new Date().toLocaleDateString("zh-TW",{month:"numeric",day:"numeric",weekday:"short"});
+  $("dateline").textContent=dstr+"｜飲料店與餐廳優先，快截止排最前面"+(generatedAt?"｜資料更新："+new Date(generatedAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"");
+  const rCounts={};for(const [k] of REGIONS)rCounts[k]=active.filter(d=>inRegion(d,k)).length;
+  chips($("regions"),REGIONS,region,k=>{region=k;localStorage.setItem("dd-region",k);render();},rCounts);
+  const regionActive=active.filter(d=>inRegion(d,region));
+  const cCounts={all:regionActive.length,fav:regionActive.filter(d=>favs.has(d.id)).length};
+  for(const [k] of CATS)if(!(k in cCounts))cCounts[k]=regionActive.filter(d=>d.category===k).length;
+  chips($("cats"),CATS,cat,k=>{cat=k;render();},cCounts);
+  const match=d=>(cat==="all"||(cat==="fav"?favs.has(d.id):d.category===cat))&&(!query||((d.merchant||"")+" "+(d.title||"")).toLowerCase().includes(query));
+  const list=sortDeals(regionActive.filter(match),t);
+  const box=$("list");box.textContent="";
+  if(!list.length)box.append(el("div","empty","目前沒有符合的優惠，換個區域或分類看看。"));
+  for(const d of list)box.append(card(d,t));
+  const up=sortDeals(upcoming.filter(d=>inRegion(d,region)).filter(match),t);
+  $("upcoming-h").hidden=!up.length;
+  const ub=$("upcoming");ub.textContent="";
+  for(const d of up)ub.append(card(d,t));
+}
+$("q").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render();});
+fetch("deals.json",{cache:"no-cache"}).then(r=>r.json()).then(data=>{
+  deals=data.deals||[];generatedAt=data.generatedAt;render();
+}).catch(()=>{$("dateline").textContent="資料載入失敗，請重新整理。";});
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;showInstall();});
+function showInstall(){
+  const box=$("install");box.style.display="block";box.textContent="";
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(deferred){
+    box.append(document.createTextNode("把「每日優惠」加入主畫面，像 App 一樣打開。 "));
+    const b=el("button","act","加入主畫面");
+    b.onclick=async()=>{deferred.prompt();await deferred.userChoice;deferred=null;box.style.display="none";};
+    box.append(b);
+  }else if(isIOS&&!/crios|fxios/i.test(navigator.userAgent)&&!window.navigator.standalone){
+    box.textContent="📱 加入主畫面：點 Safari 下方「分享」→「加入主畫面」，之後就能像 App 一樣打開每日優惠。";
+  }else box.style.display="none";
+}
+showInstall();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
